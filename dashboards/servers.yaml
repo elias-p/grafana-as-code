@@ -15,7 +15,7 @@ sections:
     height: 8
     panels:
       - { title: CPU used, unit: percent, legend: "{{instance}}", expr: '100 - avg by(instance)(rate(node_cpu_seconds_total{mode="idle",instance=~"$server"}[$__rate_interval])) * 100' }
-      - { title: Memory used per server, unit: percent, legend: "{{instance}}", expr: 'max by(instance)((1 - node_memory_MemAvailable_bytes{instance=~"$server"} / node_memory_MemTotal_bytes{instance=~"$server"}) * 100)' }
+      - { title: Memory used per server, unit: percent, legend: "{{instance}}", expr: 'max by(instance)((1 - node_memory_MemAvailable_bytes{instance=~"$server"} / node_memory_MemTotal_bytes{instance=~"$server"}) * 100)' 
       - { title: Load per CPU core (above 1 is busy), legend: "{{instance}}", expr: 'max by(instance)(node_load5{instance=~"$server"}) / count by(instance)(node_cpu_seconds_total{mode="idle",instance=~"$server"})' }
   - title: Disk and network
     height: 8
