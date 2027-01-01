@@ -1,0 +1,7 @@
+.terraform/
+*.tfstate*
+tf.plan
+*.tfplan
+backend_override.tf
+promtool
+prom.tgz

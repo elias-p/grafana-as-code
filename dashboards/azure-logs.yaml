@@ -1,0 +1,17 @@
+# Read live from an Azure Log Analytics workspace that already exists. Only made when azure_logs is set.
+title: Azure logs
+sections:
+  - title: Changes in Azure
+    height: 9
+    panels:
+      - { title: Who did what, type: table, source: azure, expr: "AzureActivity | where $__timeFilter(TimeGenerated) | where ActivityStatusValue in ('Success','Failure') | project TimeGenerated, Operation=OperationNameValue, Result=ActivityStatusValue, Resource=tostring(split(_ResourceId,'/')[-1]), Who=Caller | order by TimeGenerated desc | take 100" }
+  - title: Servers
+    height: 9
+    panels:
+      - { title: Warnings and errors, type: table, source: azure, expr: "Syslog | where $__timeFilter(TimeGenerated) | where SeverityLevel !in ('info','notice','debug') | project TimeGenerated, Computer, SeverityLevel, ProcessName, SyslogMessage | order by TimeGenerated desc | take 100" }
+      - { title: Sign-ins (SSH), type: table, source: azure, expr: "Syslog | where $__timeFilter(TimeGenerated) | where ProcessName startswith 'sshd' and (SyslogMessage startswith 'Accepted' or SyslogMessage startswith 'Failed' or SyslogMessage startswith 'Invalid user') | project TimeGenerated, Computer, SyslogMessage | order by TimeGenerated desc | take 100" }
+  - title: How much
+    height: 8
+    panels:
+      - { title: Log lines per hour, type: bars, source: azure, expr: "Syslog | where $__timeFilter(TimeGenerated) | summarize Lines=count() by bin(TimeGenerated, 1h), Computer | order by TimeGenerated asc" }
+      - { title: Log size in the last 24 hours, type: stat, source: azure, unit: decmbytes, expr: "Usage | where TimeGenerated > ago(1d) | summarize MB=sum(Quantity)" }

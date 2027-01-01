@@ -1,0 +1,13 @@
+# A throw-away Grafana, used by the pipeline to try every change before it reaches a real one
+services:
+  grafana:
+    image: grafana/grafana:13.4.1
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: throwaway
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes: ["./datasources.yml:/etc/grafana/provisioning/datasources/ci.yml:ro"]
+  prometheus:
+    image: prom/prometheus:v3.17.0
+  loki:
+    image: grafana/loki:3.5.0

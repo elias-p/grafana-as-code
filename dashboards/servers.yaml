@@ -1,0 +1,30 @@
+# Server metrics from Alloy or node_exporter. A new server shows up in the list by itself.
+title: Servers
+variables:
+  - { name: server, label: Server, source: prometheus, query: "label_values(node_uname_info, instance)", all: ".+" }
+sections:
+  - title: Right now
+    height: 5
+    panels:
+      - { title: Servers reporting, type: stat, expr: 'count(count by(instance)(node_uname_info{instance=~"$server"}))' }
+      - { title: Highest CPU, type: stat, unit: percent, limits: [75, 90], expr: 'max(100 - avg by(instance)(rate(node_cpu_seconds_total{mode="idle",instance=~"$server"}[$__rate_interval])) * 100)' }
+      - { title: Highest memory, type: stat, unit: percent, limits: [80, 90], expr: 'max((1 - node_memory_MemAvailable_bytes{instance=~"$server"} / node_memory_MemTotal_bytes{instance=~"$server"}) * 100)' }
+      - { title: Fullest disk, type: stat, unit: percent, limits: [80, 90], expr: 'max((1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs",instance=~"$server"} / node_filesystem_size_bytes) * 100)' }
+      - { title: Shortest uptime, type: stat, unit: s, expr: 'min(time() - node_boot_time_seconds{instance=~"$server"})' }
+  - title: CPU and memory
+    height: 8
+    panels:
+      - { title: CPU used, unit: percent, legend: "{{instance}}", expr: '100 - avg by(instance)(rate(node_cpu_seconds_total{mode="idle",instance=~"$server"}[$__rate_interval])) * 100' }
+      - { title: Memory used, unit: percent, legend: "{{instance}}", expr: 'max by(instance)((1 - node_memory_MemAvailable_bytes{instance=~"$server"} / node_memory_MemTotal_bytes{instance=~"$server"}) * 100)' }
+      - { title: Load per CPU core (above 1 is busy), legend: "{{instance}}", expr: 'max by(instance)(node_load5{instance=~"$server"}) / count by(instance)(node_cpu_seconds_total{mode="idle",instance=~"$server"})' }
+  - title: Disk and network
+    height: 8
+    panels:
+      - { title: Disk used, unit: percent, legend: "{{instance}} {{mountpoint}}", expr: 'max by(instance,mountpoint)((1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs",instance=~"$server"} / node_filesystem_size_bytes) * 100)' }
+      - { title: Waiting for disk, unit: percent, legend: "{{instance}}", expr: 'avg by(instance)(rate(node_cpu_seconds_total{mode="iowait",instance=~"$server"}[$__rate_interval])) * 100' }
+      - { title: Network received, unit: bps, legend: "{{instance}}", expr: 'sum by(instance)(rate(node_network_receive_bytes_total{device!="lo",instance=~"$server"}[$__rate_interval])) * 8' }
+      - { title: Network sent, unit: bps, legend: "{{instance}}", expr: 'sum by(instance)(rate(node_network_transmit_bytes_total{device!="lo",instance=~"$server"}[$__rate_interval])) * 8' }
+  - title: Errors in the server logs
+    height: 9
+    panels:
+      - { title: Errors and failures, type: logs, source: loki, expr: '{job="journal",host=~"$server"} |~ "(?i)(^|[^a-z])(error|fail|critical)"' }

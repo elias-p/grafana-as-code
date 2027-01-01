@@ -1,0 +1,67 @@
+# servers: one block per alert. The pipeline checks this file before it reaches Grafana.
+cpu:
+  severity: warning
+  for: 5m
+  datasource: prometheus
+  summary: 'CPU over 80% on {{ $labels.instance }}'
+  expr: '100 - avg by(instance)(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100 > 80'
+memory:
+  severity: warning
+  for: 5m
+  datasource: prometheus
+  summary: 'Memory over 85% on {{ $labels.instance }}'
+  expr: '(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 85'
+disk:
+  severity: critical
+  for: 5m
+  datasource: prometheus
+  summary: 'Disk over 80% full on {{ $labels.instance }}'
+  expr: '(1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes) * 100 > 80'
+load:
+  severity: warning
+  for: 10m
+  datasource: prometheus
+  summary: 'High load on {{ $labels.instance }}'
+  expr: 'node_load5 > 2'
+iowait:
+  severity: warning
+  for: 10m
+  datasource: prometheus
+  summary: 'Disk is slow (IO wait over 20%) on {{ $labels.instance }}'
+  expr: 'avg by(instance)(rate(node_cpu_seconds_total{mode="iowait"}[5m])) * 100 > 20'
+host_down:
+  severity: critical
+  for: 5m
+  datasource: prometheus
+  summary: 'web01 sends no data'
+  expr: 'absent_over_time(node_uname_info{instance="web01"}[5m])'
+net_err:
+  severity: warning
+  for: 5m
+  datasource: prometheus
+  summary: 'Network receive errors on {{ $labels.instance }}'
+  expr: 'rate(node_network_receive_errs_total[5m]) > 1'
+nr_host_not_reporting:
+  severity: critical
+  for: 5m
+  datasource: prometheus
+  summary: 'Host not reporting on {{ $labels.instance }} (was New Relic: Host not reporting)'
+  expr: 'absent_over_time(node_uname_info{instance="mon01"}[5m]) and on() count(node_uname_info{instance="web01"})'
+sw_node_down:
+  severity: critical
+  for: 5m
+  datasource: prometheus
+  summary: 'Node down on {{ $labels.instance }} (was SolarWinds: Node down)'
+  expr: 'max by(instance)(up{job=~"node|integrations/snmp/.*"}) == 0'
+sw_node_rebooted:
+  severity: warning
+  for: 0s
+  datasource: prometheus
+  summary: 'Node rebooted on {{ $labels.instance }} (was SolarWinds: Node rebooted)'
+  expr: 'time() - node_boot_time_seconds < 600'
+sw_volume_fill_4h:
+  severity: warning
+  for: 15m
+  datasource: prometheus
+  summary: 'Volume will fill in 4 hours on {{ $labels.instance }} (was SolarWinds: Volume will fill in 4 hours)'
+  expr: 'predict_linear(node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"}[1h], 4*3600) < 0'

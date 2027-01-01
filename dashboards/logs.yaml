@@ -1,0 +1,21 @@
+# Every log that reaches Loki. Pick a source and a host, or type a word to search for.
+title: Logs
+variables:
+  - { name: job, label: Source, source: loki, query: "label_values(job)", all: ".+" }
+  - { name: host, label: Host, source: loki, query: "label_values(host)", all: ".*" }
+  - { name: search, label: Search }
+sections:
+  - title: How much
+    height: 8
+    panels:
+      - { title: Log lines by source, type: bars, source: loki, legend: "{{job}}", expr: 'sum by(job)(count_over_time({job=~"$job",host=~"$host"} |~ "(?i)$search" [$__auto]))' }
+      - { title: Errors and failures by source, type: bars, source: loki, legend: "{{job}}", expr: 'sum by(job)(count_over_time({job=~"$job",host=~"$host"} |~ "(?i)$search" |~ "(?i)(^|[^a-z])(error|fail|critical)" [$__auto]))' }
+      - { title: Log size by source, type: bars, source: loki, unit: bytes, legend: "{{job}}", expr: 'sum by(job)(bytes_over_time({job=~"$job",host=~"$host"} [$__auto]))' }
+  - title: Errors and failures
+    height: 9
+    panels:
+      - { title: Errors and failures, type: logs, source: loki, expr: '{job=~"$job",host=~"$host"} |~ "(?i)$search" |~ "(?i)(^|[^a-z])(error|fail|critical)"' }
+  - title: All logs
+    height: 12
+    panels:
+      - { title: All logs, type: logs, source: loki, expr: '{job=~"$job",host=~"$host"} |~ "(?i)$search"' }

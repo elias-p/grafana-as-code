@@ -1,0 +1,67 @@
+# apps: one block per alert. The pipeline checks this file before it reaches Grafana.
+app_down:
+  severity: critical
+  for: 2m
+  datasource: prometheus
+  summary: 'Web check failed for {{ $labels.instance }}'
+  expr: 'probe_success == 0'
+fast_burn:
+  severity: critical
+  for: 2m
+  datasource: prometheus
+  summary: 'Error budget is burning fast'
+  expr: 'labapp:errors:ratio_5m > (14.4 * 0.005) and labapp:errors:ratio_1h > (14.4 * 0.005)'
+slow_burn:
+  severity: warning
+  for: 15m
+  datasource: prometheus
+  summary: 'Slow requests are using the error budget'
+  expr: 'labapp:slow:ratio_30m > (6 * 0.05) and labapp:slow:ratio_6h > (6 * 0.05)'
+apm_errors:
+  severity: critical
+  for: 2m
+  datasource: prometheus
+  summary: 'More than 5% of requests fail in {{ $labels.job }} on {{ $labels.instance }}'
+  expr: '(sum by(job,instance)(rate(http_server_request_duration_seconds_count{job="orders-node",http_response_status_code=~"5.."}[5m])) / sum by(job,instance)(rate(http_server_request_duration_seconds_count{job="orders-node"}[5m]))) * 100 > 5'
+apm_slow:
+  severity: warning
+  for: 5m
+  datasource: prometheus
+  summary: 'Slow requests (p95 over 0.5 s) in {{ $labels.job }} on {{ $labels.instance }}'
+  expr: 'histogram_quantile(0.95, sum by(job,instance,le)(rate(http_server_request_duration_seconds_bucket{job="orders-node"}[5m]))) > 0.5'
+sw_response_time:
+  severity: warning
+  for: 5m
+  datasource: prometheus
+  summary: 'High response time on {{ $labels.instance }} (was SolarWinds: High response time)'
+  expr: 'probe_duration_seconds > 1'
+sw_cert_expiry:
+  severity: warning
+  for: 10m
+  datasource: prometheus
+  summary: 'Certificate expires soon on {{ $labels.instance }} (was SolarWinds: Certificate expires soon)'
+  expr: 'lab_cert_expiry_days < 14'
+sw_backup_old:
+  severity: warning
+  for: 10m
+  datasource: prometheus
+  summary: 'Backup too old on {{ $labels.instance }} (was SolarWinds: Backup too old)'
+  expr: 'lab_backup_age_seconds > 26 * 3600'
+otel_shop_errors:
+  severity: critical
+  for: 2m
+  datasource: prometheus
+  summary: 'otel_shop_errors: check the OpenTelemetry: Shop dashboard'
+  expr: 'sum(rate(shop_orders_total{status!="ok"}[5m])) / sum(rate(shop_orders_total[5m])) * 100 > 5'
+otel_shop_slow:
+  severity: warning
+  for: 5m
+  datasource: prometheus
+  summary: 'otel_shop_slow: check the OpenTelemetry: Shop dashboard'
+  expr: 'histogram_quantile(0.95, sum by(le)(rate(shop_checkout_duration_seconds_bucket[5m]))) > 0.5'
+otel_shop_silent:
+  severity: critical
+  for: 5m
+  datasource: prometheus
+  summary: 'otel_shop_silent: check the OpenTelemetry: Shop dashboard'
+  expr: 'absent_over_time(shop_orders_total[5m]) and on() count(node_uname_info{instance="web01"})'

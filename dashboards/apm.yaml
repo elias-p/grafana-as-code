@@ -1,0 +1,33 @@
+# Any app that sends OpenTelemetry (Node.js, Java, Python, ...). A new app shows up in the list by itself.
+title: Applications (APM)
+variables:
+  - { name: app, label: App, source: prometheus, query: "label_values(http_server_request_duration_seconds_count, job)" }
+sections:
+  - title: Right now
+    height: 5
+    panels:
+      - { title: Requests per minute, type: stat, expr: 'sum(rate(http_server_request_duration_seconds_count{job="$app"}[5m])) * 60' }
+      - { title: Failed requests, type: stat, unit: percent, limits: [1, 5], expr: '100 * (sum(rate(http_server_request_duration_seconds_count{job="$app",http_response_status_code=~"5.."}[5m])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{job="$app"}[5m]))' }
+      - { title: Average time, type: stat, unit: s, expr: 'sum(rate(http_server_request_duration_seconds_sum{job="$app"}[5m])) / sum(rate(http_server_request_duration_seconds_count{job="$app"}[5m]))' }
+      - { title: 95% are faster than, type: stat, unit: s, expr: 'histogram_quantile(0.95, sum by(le)(rate(http_server_request_duration_seconds_bucket{job="$app"}[5m])))' }
+  - title: Requests
+    height: 8
+    panels:
+      - { title: Requests per second by endpoint, unit: reqps, legend: "{{http_route}}", expr: 'sum by(http_route)(rate(http_server_request_duration_seconds_count{job="$app"}[$__rate_interval]))' }
+      - { title: Requests per second by status, unit: reqps, legend: "{{http_response_status_code}}", expr: 'sum by(http_response_status_code)(rate(http_server_request_duration_seconds_count{job="$app"}[$__rate_interval]))' }
+      - { title: 95% are faster than by endpoint, unit: s, legend: "{{http_route}}", expr: 'histogram_quantile(0.95, sum by(http_route,le)(rate(http_server_request_duration_seconds_bucket{job="$app"}[$__rate_interval])))' }
+  - title: What the app depends on
+    height: 8
+    panels:
+      - { title: Average time of calls to other services, unit: s, legend: "{{server_address}}:{{server_port}}", expr: 'sum by(server_address,server_port)(rate(http_client_request_duration_seconds_sum{job="$app",server_port!="4318"}[$__rate_interval])) / sum by(server_address,server_port)(rate(http_client_request_duration_seconds_count{job="$app",server_port!="4318"}[$__rate_interval]))' }
+      - { title: Memory used (Node.js or Java), unit: bytes, legend: memory, expr: 'sum(v8js_memory_heap_used_bytes{job="$app"}) or sum(jvm_memory_used_bytes{job="$app",jvm_memory_type="heap"})' }
+      - { title: Node.js event loop delay (99%), unit: s, legend: delay, expr: 'max(nodejs_eventloop_delay_p99_seconds{job="$app"})' }
+  - title: Traces (click one to see every step)
+    height: 9
+    panels:
+      - { title: Latest requests, type: table, source: tempo, expr: '{resource.service.name="$app" && kind=server} with (most_recent=true)' }
+      - { title: Failed requests, type: table, source: tempo, expr: '{resource.service.name="$app" && status=error} with (most_recent=true)' }
+  - title: App logs
+    height: 9
+    panels:
+      - { title: Logs, type: logs, source: loki, expr: '{job="$app"} | json | line_format "{{if .body}}{{.body}}{{else}}{{__line__}}{{end}}"' }

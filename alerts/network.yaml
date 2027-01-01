@@ -1,0 +1,31 @@
+# network: one block per alert. The pipeline checks this file before it reaches Grafana.
+if_down:
+  severity: critical
+  for: 2m
+  datasource: prometheus
+  summary: 'Port {{ $labels.ifName }} is down on {{ $labels.instance }}'
+  expr: 'ifOperStatus == 2 and ifAdminStatus == 1'
+link_trap:
+  severity: critical
+  for: 0s
+  datasource: loki
+  summary: 'A device sent a link down trap'
+  expr: 'sum(count_over_time({service_name="snmp-traps"} | trap_name="linkDown" [5m])) > 0'
+sw_interface_utilization:
+  severity: warning
+  for: 5m
+  datasource: prometheus
+  summary: 'High interface utilization on {{ $labels.instance }} (was SolarWinds: High interface utilization)'
+  expr: '(rate(ifHCInOctets[5m]) * 8 / (ifHighSpeed * 1e6) * 100) > 80 or (rate(ifHCOutOctets[5m]) * 8 / (ifHighSpeed * 1e6) * 100) > 80'
+sw_interface_errors:
+  severity: warning
+  for: 5m
+  datasource: prometheus
+  summary: 'Interface errors on {{ $labels.instance }} (was SolarWinds: Interface errors)'
+  expr: 'rate(ifInErrors[5m]) > 5'
+sw_snmp_failed:
+  severity: warning
+  for: 5m
+  datasource: prometheus
+  summary: 'SNMP polling failed on {{ $labels.instance }} (was SolarWinds: SNMP polling failed)'
+  expr: 'up{job=~"integrations/snmp/.*"} == 0'
